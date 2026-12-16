@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -25,8 +24,15 @@ class PushNotificationService {
 
   static bool _initialized = false;
 
+  /// True only on Android/iOS — the only platforms where FCM works.
+  static bool get _isMobile =>
+      !kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.android ||
+              defaultTargetPlatform == TargetPlatform.iOS);
+
   // ─── INIT (call once from main()) ───
   static Future<void> init() async {
+    if (!_isMobile) return;
     if (_initialized) return;
     _initialized = true;
 
@@ -90,7 +96,9 @@ class PushNotificationService {
   }
 
   /// Current device FCM token. Use after login to report to backend.
+  /// Returns null on platforms where FCM doesn't exist (desktop/web).
   static Future<String?> getToken() async {
+    if (!_isMobile) return null;
     try {
       return await FirebaseMessaging.instance.getToken();
     } catch (e) {

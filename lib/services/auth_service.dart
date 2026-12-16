@@ -33,6 +33,12 @@ class AuthService extends ChangeNotifier {
   }
 
   Future<void> _reportFcmToken() async {
+    // Firebase/FCM only exist on Android and iOS.
+    if (kIsWeb) return;
+    if (defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS) {
+      return;
+    }
     try {
       final token = await PushNotificationService.getToken();
       if (token == null || token.isEmpty) return;

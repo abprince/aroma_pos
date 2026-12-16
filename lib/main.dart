@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -23,12 +24,25 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppConfig.init();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+  // Firebase/FCM have no implementation on Windows/Linux/macOS desktop.
+  // Calling Firebase.initializeApp() there hangs before runApp() is reached,
+  // so the window never appears. Skip on desktop; keep on Android/iOS/web.
+  final isDesktop = !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.linux ||
+          defaultTargetPlatform == TargetPlatform.macOS);
 
-  await PushNotificationService.init();
+  if (!isDesktop) {
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+      FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+      await PushNotificationService.init();
+    } catch (e) {
+      debugPrint('Firebase/push init failed (non-fatal): $e');
+    }
+  }
 
   runApp(const AromaPosApp());
 }
