@@ -1,0 +1,64 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: 'stable'
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Enable Windows desktop
+        run: flutter config --enable-windows-desktop
+
+      - name: Create Windows platform files (if not present)
+        run: |
+          if (-not (Test-Path "windows")) {
+            flutter create --platforms=windows .
+          }
+        shell: pwsh
+
+      - name: Build Windows release
+        run: flutter build windows --release
+
+      - name: Rename exe to aroma_pos.exe
+        shell: pwsh
+        run: |
+          $exePath = "build\windows\x64\runner\Release\aroma_waiter.exe"
+          if (Test-Path $exePath) {
+            Rename-Item -Path $exePath -NewName "aroma_pos.exe"
+          } else {
+            Get-ChildItem "build\windows\x64\runner\Release\*.exe" | Select-Object -First 1 |
+              Rename-Item -NewName "aroma_pos.exe"
+          }
+
+      - name: Package release folder
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "build\windows\x64\runner\Release\*" `
+                           -DestinationPath "aroma_pos-windows.zip"
+
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aroma_pos-windows
+          path: aroma_pos-windows.zip
+          retention-days: 30
