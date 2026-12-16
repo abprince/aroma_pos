@@ -37,7 +37,10 @@ jobs:
         shell: pwsh
 
       - name: Build Windows release
-        run: flutter build windows --release
+        shell: pwsh
+        run: |
+          $env:CMAKE_POLICY_VERSION_MINIMUM = "3.5"
+          flutter build windows --release
 
       - name: Rename exe to aroma_pos.exe
         shell: pwsh
