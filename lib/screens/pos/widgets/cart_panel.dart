@@ -1,0 +1,696 @@
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../../../config/theme.dart';
+import '../../../models/cart_item.dart';
+
+class CartPanel extends StatelessWidget {
+  final List<CartItem> cart;
+  final double itemsTotal;
+  final double subTotal;
+  final double vatAmount;
+  final double netTotal;
+  final double discount;
+  final VoidCallback onClear;
+  final void Function(String lineKey, int delta) onQtyChange;
+  final void Function(String lineKey) onRemove;
+  final VoidCallback onDiscount;
+  final VoidCallback onCheckout;
+
+  // New: allows POS to display a different action for held orders.
+  final String checkoutLabel;
+
+  const CartPanel({
+    super.key,
+    required this.cart,
+    required this.itemsTotal,
+    required this.subTotal,
+    required this.vatAmount,
+    required this.netTotal,
+    required this.discount,
+    required this.onClear,
+    required this.onQtyChange,
+    required this.onRemove,
+    required this.onDiscount,
+    required this.onCheckout,
+    this.checkoutLabel = 'PROCEED TO CHECKOUT',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fmt = NumberFormat('#,##0.00');
+    final totalQty = cart.fold<int>(0, (sum, item) => sum + item.qty);
+
+    return Container(
+      width: 400,
+      decoration: const BoxDecoration(
+        color: AppColors.bgGray,
+        border: Border(
+          left: BorderSide(
+            color: AppColors.borderLight,
+            width: 1,
+          ),
+        ),
+      ),
+      child: Column(
+        children: [
+          _buildHeader(totalQty),
+          Expanded(
+            child: cart.isEmpty
+                ? _buildEmptyState()
+                : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+              itemCount: cart.length,
+              separatorBuilder: (_, __) =>
+              const SizedBox(height: 10),
+              itemBuilder: (_, index) =>
+                  _buildCartLine(cart[index], fmt),
+            ),
+          ),
+          _buildSummary(fmt),
+        ],
+      ),
+    );
+  }
+
+  // HEADER
+
+  Widget _buildHeader(int totalQty) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(17, 17, 14, 17),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.primary,
+            AppColors.primaryLight,
+          ],
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.shopping_bag_outlined,
+              color: Colors.white,
+              size: 21,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Current Order',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '$totalQty ${totalQty == 1 ? 'item' : 'items'} in cart',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.78),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (totalQty > 0)
+            TextButton.icon(
+              onPressed: onClear,
+              icon: const Icon(
+                Icons.delete_outline_rounded,
+                size: 17,
+              ),
+              label: const Text('Clear'),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                backgroundColor: Colors.white.withValues(alpha: 0.14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 9,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // CART ITEM
+
+  Widget _buildCartLine(CartItem item, NumberFormat fmt) {
+    final hasVariant =
+        item.variantName != null && item.variantName!.isNotEmpty;
+    final hasNotes = item.notes != null && item.notes!.isNotEmpty;
+
+    return Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: AppColors.borderLight,
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.025),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  item.productName,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    height: 1.35,
+                    color: Colors.black87,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _removeButton(item.lineKey),
+            ],
+          ),
+
+          if (hasVariant)
+            Padding(
+              padding: const EdgeInsets.only(top: 7),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  item.variantName!,
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+
+          if (item.extras.isNotEmpty) ...[
+            const SizedBox(height: 9),
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: AppColors.warning.withValues(alpha: 0.055),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: item.extras.map((extra) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.add_circle_outline_rounded,
+                          size: 13,
+                          color: AppColors.warning,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            extra.name,
+                            style: const TextStyle(
+                              color: AppColors.warning,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        if (extra.price > 0)
+                          Text(
+                            '+ AED ${extra.price.toStringAsFixed(2)}',
+                            style: const TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
+
+          if (hasNotes)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.sticky_note_2_outlined,
+                    size: 14,
+                    color: AppColors.textMuted,
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      item.notes!,
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 11,
+                        fontStyle: FontStyle.italic,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+          const SizedBox(height: 12),
+          const Divider(
+            height: 1,
+            color: AppColors.borderLight,
+          ),
+          const SizedBox(height: 11),
+
+          Row(
+            children: [
+              _qtyBtn(
+                Icons.remove_rounded,
+                    () => onQtyChange(item.lineKey, -1),
+              ),
+              Container(
+                constraints: const BoxConstraints(minWidth: 38),
+                alignment: Alignment.center,
+                child: Text(
+                  '${item.qty}',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.black87,
+                  ),
+                ),
+              ),
+              _qtyBtn(
+                Icons.add_rounded,
+                    () => onQtyChange(item.lineKey, 1),
+                filled: true,
+              ),
+              const Spacer(),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (item.extras.isNotEmpty)
+                      const Text(
+                        'Includes extras',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        'AED ${fmt.format(item.lineTotal)}',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _removeButton(String lineKey) {
+    return Material(
+      color: AppColors.danger.withValues(alpha: 0.07),
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        onTap: () => onRemove(lineKey),
+        borderRadius: BorderRadius.circular(8),
+        child: const SizedBox(
+          width: 31,
+          height: 31,
+          child: Icon(
+            Icons.delete_outline_rounded,
+            size: 17,
+            color: AppColors.danger,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // EMPTY CART
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 86,
+              height: 86,
+              decoration: BoxDecoration(
+                color: AppColors.cardWhite,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.borderLight,
+                  width: 1.5,
+                ),
+              ),
+              child: const Icon(
+                Icons.shopping_cart_outlined,
+                size: 38,
+                color: AppColors.textMuted,
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'Your cart is empty',
+              style: TextStyle(
+                color: Colors.black87,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Select products to add them to this order.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 12.5,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // SUMMARY AND CHECKOUT
+
+  Widget _buildSummary(NumberFormat fmt) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 18),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        border: const Border(
+          top: BorderSide(
+            color: AppColors.borderLight,
+            width: 1,
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.035),
+            blurRadius: 12,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          _totalRow(
+            'Subtotal',
+            'AED ${fmt.format(subTotal)}',
+          ),
+          if (discount > 0) ...[
+            const SizedBox(height: 7),
+            _totalRow(
+              'Discount',
+              '- AED ${fmt.format(discount)}',
+              color: AppColors.danger,
+            ),
+          ],
+          const SizedBox(height: 7),
+          _totalRow(
+            'VAT (5%)',
+            'AED ${fmt.format(vatAmount)}',
+          ),
+          const SizedBox(height: 15),
+
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 15,
+              vertical: 16,
+            ),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  AppColors.primary,
+                  AppColors.primaryLight,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'TOTAL PAYABLE',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Including VAT',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      'AED ${fmt.format(netTotal)}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 23,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.6,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 13),
+
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: cart.isEmpty ? null : onDiscount,
+              icon: const Icon(
+                Icons.sell_outlined,
+                size: 17,
+              ),
+              label: const Text(
+                'Apply Discount',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+                foregroundColor: AppColors.primary,
+                side: const BorderSide(
+                  color: AppColors.primary,
+                  width: 1,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(11),
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 9),
+
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: cart.isEmpty ? null : onCheckout,
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size.fromHeight(54),
+                backgroundColor: AppColors.primary,
+                disabledBackgroundColor: AppColors.borderLight,
+                foregroundColor: Colors.white,
+                disabledForegroundColor: AppColors.textMuted,
+                elevation: cart.isEmpty ? 0 : 2,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    checkoutLabel == 'PROCEED TO CHECKOUT'
+                        ? Icons.lock_outline_rounded
+                        : Icons.add_shopping_cart_rounded,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 9),
+                  Flexible(
+                    child: Text(
+                      checkoutLabel,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.35,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 18,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // QUANTITY BUTTON
+
+  Widget _qtyBtn(
+      IconData icon,
+      VoidCallback onTap, {
+        bool filled = false,
+      }) {
+    return Material(
+      color: filled ? AppColors.primary : AppColors.bgGray,
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            border: Border.all(
+              color: filled
+                  ? AppColors.primary
+                  : AppColors.borderLight,
+            ),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Icon(
+            icon,
+            size: 17,
+            color: filled
+                ? Colors.white
+                : AppColors.textDark,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // TOTAL ROW
+
+  Widget _totalRow(
+      String label,
+      String value, {
+        Color? color,
+      }) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: color ?? AppColors.textMuted,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              color: color ?? AppColors.textDark,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

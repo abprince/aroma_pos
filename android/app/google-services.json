@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "722579094350",
+    "project_id": "aromapos-918d4",
+    "storage_bucket": "aromapos-918d4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:722579094350:android:e2f8ed09e81fb2d580bc1f",
+        "android_client_info": {
+          "package_name": "ae.aroma.aroma_waiter"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDNbUnBGjU-lj7XPGNcW36VA17fwkxF4Pg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
