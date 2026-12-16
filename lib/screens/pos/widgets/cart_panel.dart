@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../../config/theme.dart';
 import '../../../models/cart_item.dart';
 
@@ -11,13 +12,13 @@ class CartPanel extends StatelessWidget {
   final double vatAmount;
   final double netTotal;
   final double discount;
+
   final VoidCallback onClear;
   final void Function(String lineKey, int delta) onQtyChange;
   final void Function(String lineKey) onRemove;
   final VoidCallback onDiscount;
   final VoidCallback onCheckout;
 
-  // New: allows POS to display a different action for held orders.
   final String checkoutLabel;
 
   const CartPanel({
@@ -39,7 +40,10 @@ class CartPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fmt = NumberFormat('#,##0.00');
-    final totalQty = cart.fold<int>(0, (sum, item) => sum + item.qty);
+    final totalQty = cart.fold<int>(
+      0,
+          (sum, item) => sum + item.qty,
+    );
 
     return Container(
       width: 400,
@@ -55,25 +59,34 @@ class CartPanel extends StatelessWidget {
       child: Column(
         children: [
           _buildHeader(totalQty),
+
           Expanded(
             child: cart.isEmpty
                 ? _buildEmptyState()
                 : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+              padding: const EdgeInsets.fromLTRB(
+                13,
+                14,
+                13,
+                16,
+              ),
               itemCount: cart.length,
               separatorBuilder: (_, __) =>
               const SizedBox(height: 10),
-              itemBuilder: (_, index) =>
-                  _buildCartLine(cart[index], fmt),
+              itemBuilder: (_, index) {
+                return _buildCartLine(
+                  cart[index],
+                  fmt,
+                );
+              },
             ),
           ),
+
           _buildSummary(fmt),
         ],
       ),
     );
   }
-
-  // HEADER
 
   Widget _buildHeader(int totalQty) {
     return Container(
@@ -91,16 +104,16 @@ class CartPanel extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 43,
+            height: 43,
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(13),
             ),
             child: const Icon(
-              Icons.shopping_bag_outlined,
+              Icons.receipt_long_rounded,
               color: Colors.white,
-              size: 21,
+              size: 22,
             ),
           ),
           const SizedBox(width: 12),
@@ -113,16 +126,17 @@ class CartPanel extends StatelessWidget {
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 4),
                 Text(
-                  '$totalQty ${totalQty == 1 ? 'item' : 'items'} in cart',
+                  '$totalQty ${totalQty == 1 ? 'item' : 'items'} · '
+                      '${cart.length} ${cart.length == 1 ? 'product' : 'products'}',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.78),
+                    color: Colors.white.withValues(alpha: 0.8),
                     fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -133,22 +147,22 @@ class CartPanel extends StatelessWidget {
               onPressed: onClear,
               icon: const Icon(
                 Icons.delete_outline_rounded,
-                size: 17,
+                size: 16,
               ),
               label: const Text('Clear'),
               style: TextButton.styleFrom(
                 foregroundColor: Colors.white,
                 backgroundColor: Colors.white.withValues(alpha: 0.14),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
+                  horizontal: 10,
                   vertical: 9,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(9),
                 ),
                 textStyle: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
@@ -157,12 +171,17 @@ class CartPanel extends StatelessWidget {
     );
   }
 
-  // CART ITEM
-
-  Widget _buildCartLine(CartItem item, NumberFormat fmt) {
+  Widget _buildCartLine(
+      CartItem item,
+      NumberFormat fmt,
+      ) {
     final hasVariant =
-        item.variantName != null && item.variantName!.isNotEmpty;
-    final hasNotes = item.notes != null && item.notes!.isNotEmpty;
+        item.variantName != null &&
+            item.variantName!.isNotEmpty;
+
+    final hasNotes =
+        item.notes != null &&
+            item.notes!.isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.all(13),
@@ -171,7 +190,6 @@ class CartPanel extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: AppColors.borderLight,
-          width: 1,
         ),
         boxShadow: [
           BoxShadow(
@@ -192,9 +210,9 @@ class CartPanel extends StatelessWidget {
                   item.productName,
                   style: const TextStyle(
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w900,
                     height: 1.35,
-                    color: Colors.black87,
+                    color: AppColors.textDark,
                   ),
                 ),
               ),
@@ -203,35 +221,34 @@ class CartPanel extends StatelessWidget {
             ],
           ),
 
-          if (hasVariant)
-            Padding(
-              padding: const EdgeInsets.only(top: 7),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primarySoft,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  item.variantName!,
-                  style: const TextStyle(
-                    color: AppColors.primary,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                  ),
+          if (hasVariant) ...[
+            const SizedBox(height: 7),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 9,
+                vertical: 5,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.primarySoft,
+                borderRadius: BorderRadius.circular(7),
+              ),
+              child: Text(
+                item.variantName!,
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
+          ],
 
           if (item.extras.isNotEmpty) ...[
             const SizedBox(height: 9),
             Container(
               padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
-                color: AppColors.warning.withValues(alpha: 0.055),
+                color: AppColors.warningSoft.withValues(alpha: 0.55),
                 borderRadius: BorderRadius.circular(9),
               ),
               child: Column(
@@ -253,17 +270,17 @@ class CartPanel extends StatelessWidget {
                             style: const TextStyle(
                               color: AppColors.warning,
                               fontSize: 11,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                         if (extra.price > 0)
                           Text(
-                            '+ AED ${extra.price.toStringAsFixed(2)}',
+                            '+ AED ${fmt.format(extra.price)}',
                             style: const TextStyle(
                               color: AppColors.textMuted,
                               fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                       ],
@@ -274,32 +291,31 @@ class CartPanel extends StatelessWidget {
             ),
           ],
 
-          if (hasNotes)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.sticky_note_2_outlined,
-                    size: 14,
-                    color: AppColors.textMuted,
-                  ),
-                  const SizedBox(width: 5),
-                  Expanded(
-                    child: Text(
-                      item.notes!,
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 11,
-                        fontStyle: FontStyle.italic,
-                        height: 1.35,
-                      ),
+          if (hasNotes) ...[
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.sticky_note_2_outlined,
+                  size: 14,
+                  color: AppColors.textMuted,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    item.notes!,
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 11,
+                      fontStyle: FontStyle.italic,
+                      height: 1.4,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
+          ],
 
           const SizedBox(height: 12),
           const Divider(
@@ -315,14 +331,14 @@ class CartPanel extends StatelessWidget {
                     () => onQtyChange(item.lineKey, -1),
               ),
               Container(
-                constraints: const BoxConstraints(minWidth: 38),
+                constraints: const BoxConstraints(minWidth: 42),
                 alignment: Alignment.center,
                 child: Text(
                   '${item.qty}',
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w900,
-                    color: Colors.black87,
+                    color: AppColors.textDark,
                   ),
                 ),
               ),
@@ -338,10 +354,11 @@ class CartPanel extends StatelessWidget {
                   children: [
                     if (item.extras.isNotEmpty)
                       const Text(
-                        'Includes extras',
+                        'Including extras',
                         style: TextStyle(
-                          fontSize: 9.5,
+                          fontSize: 9,
                           color: AppColors.textMuted,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     FittedBox(
@@ -368,25 +385,23 @@ class CartPanel extends StatelessWidget {
 
   Widget _removeButton(String lineKey) {
     return Material(
-      color: AppColors.danger.withValues(alpha: 0.07),
-      borderRadius: BorderRadius.circular(8),
+      color: AppColors.dangerSoft.withValues(alpha: 0.75),
+      borderRadius: BorderRadius.circular(9),
       child: InkWell(
         onTap: () => onRemove(lineKey),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(9),
         child: const SizedBox(
-          width: 31,
-          height: 31,
+          width: 34,
+          height: 34,
           child: Icon(
             Icons.delete_outline_rounded,
-            size: 17,
+            size: 18,
             color: AppColors.danger,
           ),
         ),
       ),
     );
   }
-
-  // EMPTY CART
 
   Widget _buildEmptyState() {
     return Center(
@@ -396,8 +411,8 @@ class CartPanel extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 86,
-              height: 86,
+              width: 82,
+              height: 82,
               decoration: BoxDecoration(
                 color: AppColors.cardWhite,
                 shape: BoxShape.circle,
@@ -407,28 +422,28 @@ class CartPanel extends StatelessWidget {
                 ),
               ),
               child: const Icon(
-                Icons.shopping_cart_outlined,
-                size: 38,
+                Icons.shopping_bag_outlined,
+                size: 36,
                 color: AppColors.textMuted,
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 17),
             const Text(
-              'Your cart is empty',
+              'Your order is empty',
               style: TextStyle(
-                color: Colors.black87,
+                color: AppColors.textDark,
                 fontSize: 16,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w900,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 7),
             const Text(
-              'Select products to add them to this order.',
+              'Choose products from the menu to start an order.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: AppColors.textMuted,
                 fontSize: 12.5,
-                height: 1.4,
+                height: 1.5,
               ),
             ),
           ],
@@ -436,8 +451,6 @@ class CartPanel extends StatelessWidget {
       ),
     );
   }
-
-  // SUMMARY AND CHECKOUT
 
   Widget _buildSummary(NumberFormat fmt) {
     return Container(
@@ -464,6 +477,7 @@ class CartPanel extends StatelessWidget {
             'Subtotal',
             'AED ${fmt.format(subTotal)}',
           ),
+
           if (discount > 0) ...[
             const SizedBox(height: 7),
             _totalRow(
@@ -472,12 +486,15 @@ class CartPanel extends StatelessWidget {
               color: AppColors.danger,
             ),
           ],
+
           const SizedBox(height: 7),
+
           _totalRow(
             'VAT (5%)',
             'AED ${fmt.format(vatAmount)}',
           ),
-          const SizedBox(height: 15),
+
+          const SizedBox(height: 14),
 
           Container(
             padding: const EdgeInsets.symmetric(
@@ -493,7 +510,7 @@ class CartPanel extends StatelessWidget {
                   AppColors.primaryLight,
                 ],
               ),
-              borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
               children: [
@@ -506,11 +523,11 @@ class CartPanel extends StatelessWidget {
                         style: TextStyle(
                           color: Colors.white70,
                           fontSize: 10,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w900,
                           letterSpacing: 1,
                         ),
                       ),
-                      SizedBox(height: 4),
+                      SizedBox(height: 5),
                       Text(
                         'Including VAT',
                         style: TextStyle(
@@ -531,7 +548,7 @@ class CartPanel extends StatelessWidget {
                         color: Colors.white,
                         fontSize: 23,
                         fontWeight: FontWeight.w900,
-                        letterSpacing: -0.6,
+                        letterSpacing: -0.5,
                       ),
                     ),
                   ),
@@ -540,7 +557,7 @@ class CartPanel extends StatelessWidget {
             ),
           ),
 
-          const SizedBox(height: 13),
+          const SizedBox(height: 12),
 
           SizedBox(
             width: double.infinity,
@@ -554,18 +571,17 @@ class CartPanel extends StatelessWidget {
                 'Apply Discount',
                 style: TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(44),
+                minimumSize: const Size.fromHeight(45),
                 foregroundColor: AppColors.primary,
                 side: const BorderSide(
                   color: AppColors.primary,
-                  width: 1,
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
             ),
@@ -578,14 +594,14 @@ class CartPanel extends StatelessWidget {
             child: ElevatedButton(
               onPressed: cart.isEmpty ? null : onCheckout,
               style: ElevatedButton.styleFrom(
-                minimumSize: const Size.fromHeight(54),
+                minimumSize: const Size.fromHeight(55),
                 backgroundColor: AppColors.primary,
                 disabledBackgroundColor: AppColors.borderLight,
                 foregroundColor: Colors.white,
                 disabledForegroundColor: AppColors.textMuted,
                 elevation: cart.isEmpty ? 0 : 2,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(13),
                 ),
               ),
               child: Row(
@@ -595,7 +611,7 @@ class CartPanel extends StatelessWidget {
                     checkoutLabel == 'PROCEED TO CHECKOUT'
                         ? Icons.lock_outline_rounded
                         : Icons.add_shopping_cart_rounded,
-                    size: 18,
+                    size: 19,
                   ),
                   const SizedBox(width: 9),
                   Flexible(
@@ -603,9 +619,9 @@ class CartPanel extends StatelessWidget {
                       checkoutLabel,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w900,
-                        letterSpacing: 0.35,
+                        letterSpacing: 0.25,
                       ),
                     ),
                   ),
@@ -623,8 +639,6 @@ class CartPanel extends StatelessWidget {
     );
   }
 
-  // QUANTITY BUTTON
-
   Widget _qtyBtn(
       IconData icon,
       VoidCallback onTap, {
@@ -637,8 +651,8 @@ class CartPanel extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(9),
         child: Container(
-          width: 34,
-          height: 34,
+          width: 36,
+          height: 36,
           decoration: BoxDecoration(
             border: Border.all(
               color: filled
@@ -649,7 +663,7 @@ class CartPanel extends StatelessWidget {
           ),
           child: Icon(
             icon,
-            size: 17,
+            size: 18,
             color: filled
                 ? Colors.white
                 : AppColors.textDark,
@@ -658,8 +672,6 @@ class CartPanel extends StatelessWidget {
       ),
     );
   }
-
-  // TOTAL ROW
 
   Widget _totalRow(
       String label,
@@ -686,7 +698,7 @@ class CartPanel extends StatelessWidget {
             style: TextStyle(
               color: color ?? AppColors.textDark,
               fontSize: 12.5,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w900,
             ),
           ),
         ),

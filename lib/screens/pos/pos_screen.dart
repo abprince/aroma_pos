@@ -184,16 +184,15 @@ class _PosScreenState extends State<PosScreen> {
     }
   }
 
-  Future<void> _handleCheckout() async {
 
-    // ─── Add items to an existing held order ───
+  Future<void> _handleCheckout() async {
+    // Add items to an existing held order.
     if (_pos.isAddingToHeldOrder) {
       try {
         await _pos.submitItemsToHeldOrder();
 
         if (!mounted) return;
 
-        // Return to Tables. TablesScreen will refresh the order.
         Navigator.of(context).pop(true);
       } catch (e) {
         if (!mounted) return;
@@ -243,81 +242,271 @@ class _PosScreenState extends State<PosScreen> {
 
     if (!mounted) return;
 
+    final itemCount = _pos.cart.fold<int>(
+      0,
+          (sum, item) => sum + item.qty,
+    );
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         final isDineIn = orderType == 'dine_in';
 
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+        return Dialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 24,
           ),
-          title: const Text(
-            'Send to Kitchen?',
-            style: TextStyle(fontWeight: FontWeight.w800),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                isDineIn
-                    ? 'Dine-in · Table $tableNo'
-                    : 'Takeaway order',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
+          backgroundColor: Colors.transparent,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 430),
+            child: Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: AppColors.cardWhite,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: AppColors.borderLight,
                 ),
-              ),
-              const SizedBox(height: 15),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    '${_pos.cart.length} items',
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                  Text(
-                    'AED ${_pos.netTotal.toStringAsFixed(2)}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 17,
-                    ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.12),
+                    blurRadius: 28,
+                    offset: const Offset(0, 10),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              const Text(
-                'The order will be sent to the kitchen.',
-                style: TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 12,
-                ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 45,
+                        height: 45,
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: const Icon(
+                          Icons.restaurant_menu_rounded,
+                          color: AppColors.primary,
+                          size: 23,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Review Order',
+                              style: TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w900,
+                                color: AppColors.textDark,
+                              ),
+                            ),
+                            SizedBox(height: 3),
+                            Text(
+                              'Confirm before sending to the kitchen',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () =>
+                            Navigator.pop(dialogContext, false),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 21),
+
+                  Container(
+                    padding: const EdgeInsets.all(15),
+                    decoration: BoxDecoration(
+                      color: AppColors.bgGray,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Column(
+                      children: [
+                        _checkoutInfoRow(
+                          Icons.shopping_bag_outlined,
+                          'Order type',
+                          isDineIn ? 'Dine In' : 'Takeaway',
+                        ),
+                        if (isDineIn) ...[
+                          const SizedBox(height: 13),
+                          _checkoutInfoRow(
+                            Icons.table_restaurant_rounded,
+                            'Table',
+                            tableNo ?? '-',
+                          ),
+                        ],
+                        const SizedBox(height: 13),
+                        _checkoutInfoRow(
+                          Icons.receipt_long_outlined,
+                          'Items',
+                          '$itemCount items',
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 15,
+                      vertical: 16,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primarySoft.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.12),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'ORDER TOTAL',
+                                style: TextStyle(
+                                  color: AppColors.textMuted,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                'Including VAT',
+                                style: TextStyle(
+                                  color: AppColors.textMuted,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'AED ${_pos.netTotal.toStringAsFixed(2)}',
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontSize: 23,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 15),
+
+                  Container(
+                    padding: const EdgeInsets.all(11),
+                    decoration: BoxDecoration(
+                      color: AppColors.infoSoft.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          color: AppColors.info,
+                          size: 18,
+                        ),
+                        SizedBox(width: 9),
+                        Expanded(
+                          child: Text(
+                            'The order will be sent to the relevant preparation stations.',
+                            style: TextStyle(
+                              color: AppColors.textDark,
+                              fontSize: 11.5,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () =>
+                              Navigator.pop(dialogContext, false),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 50),
+                            foregroundColor: AppColors.textDark,
+                            side: const BorderSide(
+                              color: AppColors.borderLight,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Text(
+                            'Go Back',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: ElevatedButton.icon(
+                          onPressed: () =>
+                              Navigator.pop(dialogContext, true),
+                          icon: const Icon(
+                            Icons.send_rounded,
+                            size: 18,
+                          ),
+                          label: const Text(
+                            'Send Order',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: const Size(0, 50),
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () =>
-                  Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton.icon(
-              onPressed: () =>
-                  Navigator.pop(dialogContext, true),
-              icon: const Icon(Icons.send_rounded, size: 17),
-              label: const Text('Send Order'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(11),
-                ),
-              ),
-            ),
-          ],
         );
       },
     );
@@ -335,89 +524,238 @@ class _PosScreenState extends State<PosScreen> {
 
       final orderId = res['order_id'] as int;
       final orderNo = res['order_no'] as String;
-      final netTotal =
-      (res['totals'] as Map)['net_total'] as num;
+      final netTotal = (res['totals'] as Map)['net_total'] as num;
       final total = netTotal.toDouble();
 
       final payNow = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: Text(
-            'Order $orderNo Sent!',
-            style: const TextStyle(
-              fontWeight: FontWeight.w800,
+        barrierDismissible: false,
+        builder: (dialogContext) {
+          final isDineIn = orderType == 'dine_in';
+
+          return Dialog(
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 24,
             ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(15),
+            backgroundColor: Colors.transparent,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 430),
+              child: Container(
+                padding: const EdgeInsets.all(23),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(15),
+                  color: AppColors.cardWhite,
+                  borderRadius: BorderRadius.circular(23),
+                  border: Border.all(
+                    color: AppColors.borderLight,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.12),
+                      blurRadius: 28,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
                 ),
-                child: const Icon(
-                  Icons.check_circle_rounded,
-                  color: AppColors.primary,
-                  size: 38,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: AppColors.successSoft,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.check_rounded,
+                        color: AppColors.success,
+                        size: 39,
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    const Text(
+                      'Order Sent Successfully!',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textDark,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    const Text(
+                      'Your order has been sent to the preparation stations.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 12,
+                        height: 1.4,
+                      ),
+                    ),
+
+                    const SizedBox(height: 17),
+
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 15,
+                        vertical: 15,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Column(
+                        children: [
+                          const Text(
+                            'ORDER NUMBER',
+                            style: TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            orderNo,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 23,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    _checkoutInfoRow(
+                      Icons.shopping_bag_outlined,
+                      'Order type',
+                      isDineIn ? 'Dine In' : 'Takeaway',
+                    ),
+
+                    if (isDineIn) ...[
+                      const SizedBox(height: 11),
+                      _checkoutInfoRow(
+                        Icons.table_restaurant_rounded,
+                        'Table',
+                        tableNo ?? '-',
+                      ),
+                    ],
+
+                    const SizedBox(height: 11),
+
+                    _checkoutInfoRow(
+                      Icons.receipt_long_outlined,
+                      'Items',
+                      '$itemCount items',
+                    ),
+
+                    const SizedBox(height: 15),
+
+                    const Divider(color: AppColors.borderLight),
+
+                    const SizedBox(height: 10),
+
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Order Total',
+                            style: TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          'AED ${total.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 21,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 21),
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () =>
+                            Navigator.pop(dialogContext, true),
+                        icon: const Icon(
+                          Icons.payments_rounded,
+                          size: 19,
+                        ),
+                        label: const Text(
+                          'Collect Payment',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(53),
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 9),
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: () =>
+                            Navigator.pop(dialogContext, false),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(49),
+                          foregroundColor: AppColors.textDark,
+                          side: const BorderSide(
+                            color: AppColors.borderLight,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                        ),
+                        child: const Text(
+                          'Pay Later',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 15),
-              const Text(
-                'The kitchen has received your order.',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'AED ${total.toStringAsFixed(2)}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 22,
-                  color: AppColors.primary,
-                ),
-              ),
-              const Text(
-                'Order Total',
-                style: TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () =>
-                  Navigator.pop(dialogContext, false),
-              child: const Text('Pay Later'),
             ),
-            ElevatedButton.icon(
-              onPressed: () =>
-                  Navigator.pop(dialogContext, true),
-              icon: const Icon(
-                Icons.payments_rounded,
-                size: 17,
-              ),
-              label: const Text('Collect Payment'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(11),
-                ),
-              ),
-            ),
-          ],
-        ),
+          );
+        },
       );
 
       if (payNow == true && mounted) {
         final payment = await showDialog<PaymentResult>(
           context: context,
+          barrierDismissible: false,
           builder: (_) => PaymentModal(total: total),
         );
 
@@ -432,6 +770,7 @@ class _PosScreenState extends State<PosScreen> {
           if (mounted) {
             await showDialog(
               context: context,
+              barrierDismissible: false,
               builder: (_) => CheckoutSuccessDialog(
                 orderNo: orderNo,
                 total: total,
@@ -456,6 +795,45 @@ class _PosScreenState extends State<PosScreen> {
       );
     }
   }
+
+  Widget _checkoutInfoRow(
+      IconData icon,
+      String label,
+      String value,
+      ) {
+    return Row(
+      children: [
+        Icon(
+          icon,
+          size: 17,
+          color: AppColors.textMuted,
+        ),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              color: AppColors.textDark,
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
 
   Future<void> _toggleBreak() async {
     final auth = context.read<AuthService>();
